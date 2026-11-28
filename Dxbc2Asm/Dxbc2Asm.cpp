@@ -146,7 +146,9 @@ void readFile(std::wstring inFile) {
 	std::vector<char> buffer(size);
 	if (file.read(buffer.data(), size)) {
 		ID3DBlob* blob;
-		HRESULT D3D = D3DDisassemble((LPCVOID)&buffer[0], size, 0, "", &blob);
+		HRESULT D3D = D3DDisassemble((LPCVOID)&buffer[0], size,
+			0, //D3D_DISASM_ENABLE_INSTRUCTION_OFFSET
+			"", &blob);
 
 		if (D3D == S_OK) {
 			LPVOID shader_pointer = blob->GetBufferPointer();

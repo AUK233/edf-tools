@@ -635,23 +635,21 @@ std::vector<char> MAB::WriteData(tinyxml2::XMLElement* mainData, tinyxml2::XMLNo
 	for (int i = 0; i < 4; i++)
 		bytes.push_back(0xBA);
 	// check alignment
-	if (a_nullSize > i_nullSize)
-	{
+	if (a_nullSize > i_nullSize) {
 		for (int i = (a_nullSize - i_nullSize); i > 0; --i)
 			bytes.push_back(0xBA);
 	}
 
 	// write float group
-	for (size_t i = 0; i < FloatGroup.size(); i++)
-	{
+	for (size_t i = 0; i < FloatGroup.size(); i++) {
 		bytes.insert(bytes.end(), FloatGroup[i].bytes.begin(), FloatGroup[i].bytes.end());
 	}
 
 	// write extra file
-	for (size_t i = 0; i < ExtraData.size(); i++)
-	{
+	for (size_t i = 0; i < ExtraData.size(); i++) {
 		bytes.insert(bytes.end(), ExtraData[i].bytes.begin(), ExtraData[i].bytes.end());
 	}
+
 	// write wide string
 	for (size_t i = 0; i < NodeWString.size(); i++)
 		PushWStringToVector(NodeWString[i].name, &bytes);

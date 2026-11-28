@@ -464,6 +464,18 @@ std::vector< char > DSGO::WriteData(tinyxml2::XMLElement* mainData, tinyxml2::XM
 	// note: size includes header
 	int i_nodeSize = 0x10 + (i_nodeCount * 16);
 
+	// update type4 load node cache
+	for (int i = 0; i < v_outPtrCache.size(); i++) {
+		auto& cache = v_outPtrCache[i];
+		for (int j = 0; j < cache.v_data.size(); j++) {
+			auto& data = cache.v_data[j];
+			int nodeIndex = WriteData_GetNodeIndex(data.name);
+			if (nodeIndex != -1) {
+				memcpy(&cache.ptr->buffer[data.cachePos], &nodeIndex, 4);
+			}
+		}
+	}
+
 	std::vector<char> v_table;
 	for(int i = 0; i < v_outPtrTable.size(); i++)
 	{
@@ -586,7 +598,8 @@ int DSGO::WriteData_GetNodeIndex(const char* pName)
 		return it->second;
 	}
 
-	return 0;
+	// mark data that requires deferred processing.
+	return -1;
 }
 
 int DSGO::WriteData_GetValueData(tinyxml2::XMLElement* xmlNode)
@@ -771,6 +784,7 @@ int DSGO::WriteData_GetMathData(tinyxml2::XMLElement* xmlNode)
 	// set data buffer
 	int i_BufferSize;
 	std::vector<char> buffer;
+	Type4LoadNodeCache_t loadNodeCache;
 
 	// get node
 	for (tinyxml2::XMLElement* entry = xmlNode->FirstChildElement(); entry != 0; entry = entry->NextSiblingElement()) {
@@ -780,14 +794,22 @@ int DSGO::WriteData_GetMathData(tinyxml2::XMLElement* xmlNode)
 			*(double*)&maxBuffer[4] = entry->DoubleText();
 			i_BufferSize = 12;
 		}
-		else if (nodeType == "load")
-		{
+		else if (nodeType == "load") {
 			*(int*)&maxBuffer[0] = 3;
-			*(int*)&maxBuffer[4] = WriteData_GetNodeIndex(entry->GetText());
+			auto nodeName = entry->GetText();
+			auto markIndex = WriteData_GetNodeIndex(nodeName);
+			if (markIndex == -1) {
+				markIndex = 0; // if not found, set to 0, and will be updated later.
+				Type4LoadNodeCacheData_t out;
+				out.name = nodeName;
+				out.cachePos = buffer.size() + 4 + 8;
+				loadNodeCache.v_data.push_back(out);
+			}
+			*(int*)&maxBuffer[4] = markIndex;
+
 			i_BufferSize = 8;
 		}
-		else if (nodeType == "opcode")
-		{
+		else if (nodeType == "opcode") {
 			std::string opcode = entry->GetText();
 
 			auto it = map_type4opcode.find(opcode);
@@ -830,6 +852,11 @@ int DSGO::WriteData_GetMathData(tinyxml2::XMLElement* xmlNode)
 	int align = ptrTable->buffer.size() % 16;
 	if(align) {
 		ptrTable->buffer.insert(ptrTable->buffer.end(), maxBuffer, maxBuffer + (16 - align));
+	}
+
+	if (loadNodeCache.v_data.size() > 0) {
+		loadNodeCache.ptr = ptrTable;
+		v_outPtrCache.push_back(loadNodeCache);
 	}
 
 	return node_index;

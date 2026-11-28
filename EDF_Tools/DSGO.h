@@ -4,6 +4,7 @@
 
 
 class DSGO;
+class DSGOoutExtraData_t;
 
 struct DSGOType4Mapping_t
 {
@@ -111,11 +112,20 @@ public:
 		}
 	};
 
-	struct outExtraData_t
-	{
+	struct outExtraData_t {
 		std::string name;
 		std::vector< char > bytes;
 		int size;
+	};
+
+	struct Type4LoadNodeCacheData_t {
+		const char* name;
+		int cachePos;
+	};
+
+	struct Type4LoadNodeCache_t {
+		DSGOoutExtraData_t* ptr;
+		std::vector<Type4LoadNodeCacheData_t> v_data;
 	};
 
 
@@ -163,6 +173,7 @@ private:
 	std::vector<char> v_wstring;
 
 	std::vector< DSGOoutBaseTable_t* > v_outPtrTable;
+	std::vector< Type4LoadNodeCache_t > v_outPtrCache;
 
 	std::vector< outExtraData_t > v_outExtraData;
 	StringToIntMap map_outExtraData;

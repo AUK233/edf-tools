@@ -302,6 +302,13 @@ std::vector<char> MTAB::WriteData(tinyxml2::XMLElement* mainData, tinyxml2::XMLN
 			}
 		}
 	}
+
+	// 2-byte alignment
+	int doubleByteAlignment = bytes.size() % 2;
+	if (doubleByteAlignment) {
+		bytes.push_back(0);
+	}
+
 	// write wide string
 	for (size_t i = 0; i < WNameList.size(); i++)
 	{
